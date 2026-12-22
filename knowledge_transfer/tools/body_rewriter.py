@@ -30,6 +30,7 @@ ATTACHMENT_MARKER = "kt-attachment:"
 PORTABLE_EMBEDDINGS = {
     "caption",
     "clipboard",
+    "date",
     "draw",
     "foldableSection",
     "readonlySyntaxHighlighting",
@@ -37,6 +38,7 @@ PORTABLE_EMBEDDINGS = {
     "tableOfContent",
     "toggleBlock",
     "video",
+    "whiteboard",
 }
 # Embedded views can only be remapped when they list the items of an article
 # (their context then only references that article). Views inserted from other
@@ -202,8 +204,10 @@ class BodyRewriter:
             return ""
         root = html.fragment_fromstring(str(body), create_parent="div")
 
-        for element in root.xpath(".//*[@data-last-history-steps]"):
-            del element.attrib["data-last-history-steps"]
+        # "steps" is the name used until Odoo 19: a ZIP may come from there.
+        for attribute in ("data-last-history-commits", "data-last-history-steps"):
+            for element in root.xpath(f".//*[@{attribute}]"):
+                del element.attrib[attribute]
         # Comment threads are not transferred: drop their invisible anchors.
         for beacon in root.xpath('.//*[contains(concat(" ", normalize-space(@class), " "), " oe_thread_beacon ")]'):
             beacon.drop_tree()

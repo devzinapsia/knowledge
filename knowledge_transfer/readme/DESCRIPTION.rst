@@ -2,7 +2,9 @@ Export Knowledge articles from one Odoo database and import them into
 another one, as a ZIP file. Built for go-lives: copy the Knowledge content
 prepared in a staging or template database into the customer's database.
 
-**Requires Odoo Enterprise** (it depends on the ``knowledge`` module).
+**Targets Odoo 20.0** and requires Odoo Enterprise (it depends on the
+``knowledge`` module). ZIP files exported from Odoo 19.0 can be imported: the
+report warns about the version difference.
 
 * **Export**: you select **root articles** only (the ones shown at the top
   level of your Knowledge sidebar); each one is exported with all its
@@ -33,7 +35,8 @@ What is transferred
 * Links between articles of the same ZIP, article shortcuts, article index
   blocks and embedded item views (remapped to the new articles).
 * Portable embedded blocks: foldable sections, toggle blocks, clipboard,
-  table of contents, videos, drawings, captions, code blocks.
+  table of contents, videos, drawings, captions, code blocks, dates and
+  whiteboards.
 
 What is NOT transferred
 ~~~~~~~~~~~~~~~~~~~~~~~

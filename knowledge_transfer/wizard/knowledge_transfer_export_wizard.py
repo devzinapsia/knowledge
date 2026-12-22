@@ -1,4 +1,3 @@
-import base64
 import io
 import json
 import re
@@ -7,6 +6,7 @@ from datetime import datetime, timezone
 
 from odoo import api, fields, models, release
 from odoo.exceptions import AccessError, MissingError, UserError
+from odoo.tools import BinaryBytes
 
 from ..models.knowledge_transfer_mixin import FORMAT_VERSION, MANIFEST_NAME
 from ..tools.body_rewriter import (
@@ -109,7 +109,7 @@ class KnowledgeTransferExportWizard(models.TransientModel):
         content = self._build_zip()
         now = fields.Datetime.context_timestamp(self, fields.Datetime.now())
         self.write({
-            "zip_file": base64.b64encode(content),
+            "zip_file": BinaryBytes(content),
             "zip_filename": f"knowledge_export_{now.strftime('%Y%m%d_%H%M')}.zip",
         })
         return {
@@ -203,7 +203,7 @@ class _ZipExporter:
                 raise MissingError("missing")
             attachment.check_access("read")
             values = attachment.read(["name", "mimetype", "checksum", "type", "url", "original_id"])[0]
-            payload = attachment.raw if values["type"] == "binary" else None
+            payload = attachment.raw.content if values["type"] == "binary" else None
         except (AccessError, MissingError):
             self.attachment_index_by_id[attachment_id] = None
             return None
@@ -238,7 +238,7 @@ class _ZipExporter:
     def build(self):
         manifest_articles = []
         bodies = {}
-        base_url = self.env["ir.config_parameter"].sudo().get_param("web.base.url") or ""
+        base_url = self.env["ir.config_parameter"].sudo().get_str("web.base.url")
         source_origins = [base_url.rstrip("/")] if base_url else []
         resolver = ExportResolver(self)
         rewriter = BodyRewriter(resolver, source_origins, self.wizard._get_neutral_texts())

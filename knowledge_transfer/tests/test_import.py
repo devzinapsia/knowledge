@@ -3,6 +3,7 @@ import re
 from unittest.mock import patch
 
 from freezegun import freeze_time
+from markupsafe import Markup
 
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -76,7 +77,7 @@ class TestKnowledgeTransferImport(KnowledgeTransferCase):
             ("res_model", "=", "knowledge.article"), ("res_id", "=", child_a.id)])
         self.assertEqual(len(new_image), 1)
         self.assertNotEqual(new_image, self.image)
-        self.assertEqual(new_image.raw, self.image.raw)
+        self.assertEqual(new_image.raw.content, self.image.raw.content)
         body = str(child_a.body)
         self.assertIn(f"/web/image/{new_image.id}-", body)
         self.assertIn(f"access_token={new_image.access_token}", body)
@@ -143,6 +144,43 @@ class TestKnowledgeTransferImport(KnowledgeTransferCase):
         wizard = self.import_zip(make_zip({"manifest.json": manifest, "articles/a1/body.html": "<p>x</p>"}))
         self.assertEqual(wizard.article_count, 1)
         self.assertIn("17.0", wizard.report)
+
+    def test_import_zip_from_19(self):
+        """A ZIP exported from Odoo 19 is imported, with a warning."""
+        manifest = {
+            "format_version": 1, "odoo_series": "19.0",
+            "articles": [{"key": "a1", "parent_key": None, "name": "From 19", "body": "articles/a1/body.html"}],
+            "attachments": [{"index": 1, "name": "picture.png", "mimetype": "image/png", "type": "binary",
+                             "file": "attachments/1__picture.png", "article_key": "a1"}],
+        }
+        body = ('<p data-last-history-steps="12,34">Text</p>'
+                '<p><img src="kt-attachment:1:image" data-attachment-id="kt-attachment:1"></p>')
+        wizard = self.import_zip(make_zip({
+            "manifest.json": manifest, "articles/a1/body.html": body,
+            "attachments/1__picture.png": self.image.raw.content}))
+        imported_body = str(self._imported_root(wizard).body)
+        self.assertNotIn("data-last-history", imported_body)
+        self.assertRegex(imported_body, r"/web/image/\d+-")
+        self.assertEqual(wizard.attachment_count, 1)
+        self.assertIn("19.0", wizard.report)
+
+    def test_date_and_whiteboard_blocks_round_trip(self):
+        """Blocks added by Odoo 20: they hold no id, so they travel as they are."""
+        self.child_b.body = Markup(
+            '<p data-last-history-commits="12,34">Text</p>'
+            '<p><span data-embedded="date" data-embedded-props="%s"></span></p>'
+            '<div data-embedded="whiteboard" data-embedded-props="%s"></div>'
+        ) % ('{"date": "2026-03-01T12:00:00.000Z", "type": "date"}',
+             '{"url": "https://example.com/board", "type": "miro"}')
+        wizard = self.import_zip(self.export_zip(self.root))
+        child_b = self._imported_root(wizard).child_ids.filtered(lambda a: a.name == "Child B")
+        body = str(child_b.body)
+        self.assertIn('data-embedded="date"', body)
+        self.assertIn("2026-03-01T12:00:00.000Z", body)
+        self.assertIn('data-embedded="whiteboard"', body)
+        self.assertIn("https://example.com/board", body)
+        self.assertNotIn("data-last-history", body)
+        self.assertNotIn("not transferred", body)
 
     # ------------------------------------------------------------------
     # Container and existing data

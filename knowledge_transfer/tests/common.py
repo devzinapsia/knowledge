@@ -1,4 +1,3 @@
-import base64
 import io
 import json
 import zipfile
@@ -7,6 +6,7 @@ from markupsafe import Markup
 from PIL import Image
 
 from odoo.tests import TransactionCase, new_test_user
+from odoo.tools import BinaryBytes
 
 
 def make_png(color="red"):
@@ -73,7 +73,7 @@ class KnowledgeTransferCase(TransactionCase):
             Wizard = Wizard.with_user(user)
         wizard = Wizard.create({"article_ids": [(6, 0, articles.ids)]})
         wizard.action_export()
-        return base64.b64decode(wizard.zip_file)
+        return wizard.zip_file.content
 
     def read_zip(self, data):
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -84,7 +84,7 @@ class KnowledgeTransferCase(TransactionCase):
         Wizard = self.env["knowledge.transfer.import.wizard"]
         if user:
             Wizard = Wizard.with_user(user)
-        wizard = Wizard.create({"zip_file": base64.b64encode(data), "zip_filename": "test.zip"})
+        wizard = Wizard.create({"zip_file": BinaryBytes(data), "zip_filename": "test.zip"})
         wizard.action_import()
         return wizard
 

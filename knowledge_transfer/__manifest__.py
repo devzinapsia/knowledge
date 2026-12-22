@@ -1,6 +1,6 @@
 {
     "name": "Transferencia de artículos de Knowledge",
-    "version": "19.0.1.0.2",
+    "version": "20.0.1.0.2",
     "category": "Productivity/Knowledge",
     "summary": "Exportar e importar árboles de artículos de Knowledge entre bases mediante un ZIP",
     "author": "Zinapsia",
@@ -10,7 +10,7 @@
         "knowledge",
     ],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "wizard/knowledge_transfer_export_wizard_views.xml",
         "wizard/knowledge_transfer_import_wizard_views.xml",
         "views/knowledge_transfer_menus.xml",

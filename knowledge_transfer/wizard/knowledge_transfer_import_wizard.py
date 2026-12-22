@@ -1,5 +1,3 @@
-import base64
-import binascii
 import io
 import json
 import posixpath
@@ -91,11 +89,7 @@ class KnowledgeTransferImportWizard(models.TransientModel):
             raise UserError(self.env._("This import has already been done."))
         if not self.zip_file:
             raise UserError(self.env._("Upload the ZIP file to import."))
-        try:
-            data = base64.b64decode(self.zip_file, validate=True)
-        except (binascii.Error, ValueError):
-            raise UserError(self.env._("The uploaded file is not a valid ZIP file."))
-        package = self._read_package(data)
+        package = self._read_package(self.zip_file.content)
         # Everything is created inside one savepoint: if anything fails, none
         # of the records of this import survive.
         with self.env.cr.savepoint():

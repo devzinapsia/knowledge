@@ -35,8 +35,13 @@ class TestKnowledgeTransferExport(KnowledgeTransferCase):
         self.assertIn(self.root, selectable)
         self.assertNotIn(self.child_b, selectable)
         self.assertNotIn(self.grandchild, selectable)
-        # Server-side: a sub-article cannot be forced into the selection.
-        wizard = Wizard.create({"article_ids": [(6, 0, (self.root | self.grandchild).ids)]})
+        # Server-side: a sub-article cannot be forced into the selection. Odoo
+        # itself rejects records out of the domain of the field.
+        with self.assertRaises(ValueError):
+            Wizard.create({"article_ids": [(6, 0, (self.root | self.grandchild).ids)]})
+        # The export checks again: an article may stop being a root meanwhile.
+        wizard = Wizard.create({"article_ids": [(6, 0, (self.root | self.outside).ids)]})
+        self.outside.move_to(parent_id=self.root.id)
         with self.assertRaises(UserError):
             wizard.action_export()
         # The list view action keeps only the root articles of the selection.
@@ -51,9 +56,10 @@ class TestKnowledgeTransferExport(KnowledgeTransferCase):
         self.assertTrue(foreign.with_user(self.admin).has_access("read"))  # the ACL bypass
         Wizard = self.env["knowledge.transfer.export.wizard"]
         self.assertNotIn(foreign, self.Article.search(Wizard._fields["article_ids"].domain))
-        wizard = Wizard.create({"article_ids": [(6, 0, foreign.ids)]})
-        with self.assertRaises(UserError):
-            wizard.action_export()
+        with self.assertRaises(ValueError):
+            Wizard.create({"article_ids": [(6, 0, foreign.ids)]})
+        # The filter used by the export and by the list view action.
+        self.assertEqual(Wizard._get_exportable_roots((foreign | self.root).ids), self.root)
 
     def test_restricted_descendants_not_exported(self):
         restricted = self.Article.create({

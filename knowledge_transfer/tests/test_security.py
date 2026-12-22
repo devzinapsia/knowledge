@@ -1,7 +1,6 @@
-import base64
-
 from odoo.exceptions import AccessError
 from odoo.tests import tagged
+from odoo.tools import BinaryBytes
 
 from .common import KnowledgeTransferCase, make_zip
 
@@ -19,7 +18,7 @@ class TestKnowledgeTransferSecurity(KnowledgeTransferCase):
         export_wizard = self.env["knowledge.transfer.export.wizard"].create(
             {"article_ids": [(6, 0, self.root.ids)]})
         import_wizard = self.env["knowledge.transfer.import.wizard"].create({
-            "zip_file": base64.b64encode(make_zip({"x.txt": "x"})),
+            "zip_file": BinaryBytes(make_zip({"x.txt": "x"})),
         })
         with self.assertRaises(AccessError):
             export_wizard.with_user(self.internal_user).sudo(False).action_export()
